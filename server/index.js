@@ -34,6 +34,9 @@ Dbtoconnect();
 
 const AdminRoutes=require("./routes/AdminRoutes")
 const UserRoutes = require("./routes/UserRoutes");
+const CategoryRoutes = require("./routes/categoryRoutes");
+
+app.use("/api/categories", CategoryRoutes);
 
 app.use("/api/users", UserRoutes);
 
