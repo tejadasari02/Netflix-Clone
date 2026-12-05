@@ -22,6 +22,12 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
+app.use((req, res, next) => {
+    console.log("Content-Type:", req.headers["content-type"]);
+    console.log("Request Method:", req.method);
+    console.log("Request Body:", req.body);
+    next();
+});
 
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -36,6 +42,9 @@ const AdminRoutes=require("./routes/AdminRoutes")
 const UserRoutes = require("./routes/UserRoutes");
 const CategoryRoutes = require("./routes/categoryRoutes");
 
+const MovieRoutes = require("./routes/moviesRoutes");
+
+app.use("/api/movies", MovieRoutes);
 app.use("/api/categories", CategoryRoutes);
 
 app.use("/api/users", UserRoutes);
