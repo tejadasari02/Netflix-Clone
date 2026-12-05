@@ -43,12 +43,24 @@ const movieSchema = new mongoose.Schema({
         type: String,
         default: "English"
     },
+    viewsCount: {
+    type: Number,
+    default: 0
+     },
+     ispublished: {
+        type: Boolean,
+        default: true
+     },
     
 
     isActive: {
         type: Boolean,
         default: true
-    }
+    },
+    isFeatured: {
+        type: Boolean,
+        default: false
+    },
 
 }, {
     timestamps: true

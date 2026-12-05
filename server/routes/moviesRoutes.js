@@ -3,7 +3,7 @@ const { body, validationResult } = require("express-validator");
 
 const adminOnly=require("../middleware/AdminOnly");
 const verifyToken=require("../middleware/verifyToken");
-const{createMovie,getAllMovies,getMovieById,updateMovie,deleteMovie}=require("../controllers/moviecontroller");
+const{createMovie,getAllMovies,getMovieById,getFeaturedMovies,getTrendingMovies,updateMovie,deleteMovie}=require("../controllers/moviecontroller");
 
 const router=express.Router();
 
@@ -91,6 +91,9 @@ const updateMovieValidation = [
 ];
 
 
+
+router.get("/featured", getFeaturedMovies);
+router.get("/trending", getTrendingMovies);
 router.get("/", getAllMovies);
 router.get("/:id", getMovieById);
 

@@ -16,11 +16,11 @@ const createMovie=async(req,res)=>{
         if (!mongoose.Types.ObjectId.isValid(category)) {
             return res.status(400).json({ success: false, message: "Invalid category ID" });
         }
-
-       const existingCategory = await Category.findOne({
-            _id: category,
-            isActive: true
-        });
+        const movie = await Movie.findOne({
+    _id: id,
+    isActive: true,
+    isPublished: true
+}).populate("category", "name slug");
 
         if (!existingCategory) {
             return res.status(404).json({ success: false, message: "Category not found" });
@@ -36,7 +36,8 @@ const createMovie=async(req,res)=>{
     releaseYear,
     duration,
     language,
-    isActive: true
+    isActive: true,
+    isFeatured: false
 });
         return res.status(201).json({ success: true, message: "Movie created successfully", movie: newMovie });
 
@@ -46,24 +47,141 @@ const createMovie=async(req,res)=>{
     }
 }
 
+
 const getAllMovies = async (req, res) => {
-
-    try{
-
-        const movies=await Movie.find({
-            isActive:true,
+    try {
+        const {
+            search,
+            category,
+            year,
+            language,
+            sort = "newest",
+            page = 1,
+            limit = 10
+        } = req.query;
+        
+      
+        const filter = {
+            isActive: true,
+            ispublished: true,
             
+        };
+
+        
+        if (search) {
+            filter.title = {
+                $regex: search,
+                $options: "i"
+            };
+        }
+
+        
+        if (category) {
+            if (!mongoose.isValidObjectId(category)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid category ID"
+                });
+            }
+
+            filter.category = category;
+        }
+
+        
+        if (year) {
+            const releaseYear = Number(year);
+
+            if (!Number.isInteger(releaseYear)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid release year"
+                });
+            }
+
+            filter.releaseYear = releaseYear;
+        }
+
+       
+        if (language) {
+            filter.language = {
+                $regex: language,
+                $options: "i"
+            };
+        }
+
+        
+        let sortOption = { createdAt: -1 };
+
+        if (sort === "oldest") {
+            sortOption = { createdAt: 1 };
+        } else if (sort === "year") {
+            sortOption = { releaseYear: -1 };
+        }
+
+        
+        const currentPage = Math.max(1, Number(page) || 1);
+        const pageLimit = Math.min(
+            50,
+            Math.max(1, Number(limit) || 10)
+        );
+
+        const skip = (currentPage - 1) * pageLimit;
+
+       
+        const [movies, totalMovies] = await Promise.all([
+            Movie.find(filter)
+                .populate("category", "name slug")
+                .sort(sortOption)
+                .skip(skip)
+                .limit(pageLimit),
+
+            Movie.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            totalMovies,
+            currentPage,
+            totalPages: Math.ceil(totalMovies / pageLimit),
+            count: movies.length,
+            movies
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch movies",
+            error: error.message
+        });
+    }
+};
+
+
+const getFeaturedMovies = async (req, res) => {
+    try {
+        const movies = await Movie.find({
+            isActive: true,
+            ispublished: true,
+            isFeatured: true
+           
         })
         .populate("category", "name slug")
         .sort({ createdAt: -1 });
-        return res.status(200).json({ success: true, count: movies.length, movies });
 
-    }catch(error){
-        console.error("Get all movies error:", error);
-        res.status(500).json({ success: false, message: "Error retrieving movies" });
+        return res.status(200).json({
+            success: true,
+            count: movies.length,
+            movies
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch featured movies",
+            error: error.message
+        });
     }
-}
-
+};
 const getMovieById = async (req, res) => {
 
     try{
@@ -93,7 +211,34 @@ const getMovieById = async (req, res) => {
         res.status(500).json({ success: false, message: "Error retrieving movie" });
 
     }
+
 }
+
+
+const getTrendingMovies = async (req, res) => {
+    try {
+        const movies = await Movie.find({
+            isActive: true,
+            ispublished: true
+        })
+        .populate("category", "name slug")
+        .sort({ createdAt: -1 })
+        .limit(10);
+
+        return res.status(200).json({
+            success: true,
+            count: movies.length,
+            movies
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch trending movies",
+            error: error.message
+        });
+    }
+};
 
 const updateMovie = async (req, res) => {
     try {
@@ -128,7 +273,19 @@ const updateMovie = async (req, res) => {
                 });
             }
         }
-        const allowedFields = ['title', 'description', 'category', 'poster', 'backdrop', 'releaseYear', 'duration', 'language', 'ispublished'];
+        const allowedFields = [
+    'title',
+    'description',
+    'category',
+    'poster',
+    'backdrop',
+    'releaseYear',
+    'duration',
+    'language',
+    'ispublished',
+    'isFeatured',
+    'isActive'
+];
         allowedFields.forEach(field => {
             if (req.body[field] !== undefined) {
                 movie[field] = req.body[field];
@@ -181,6 +338,8 @@ module.exports = {
     createMovie,
     getAllMovies,
     getMovieById,
+    getFeaturedMovies,
+    getTrendingMovies,
     updateMovie,
     deleteMovie
 };
