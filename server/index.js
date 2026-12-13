@@ -46,9 +46,14 @@ const MovieRoutes = require("./routes/moviesRoutes");
 const couponRoutes = require("./routes/couponsRoutes");
 const subscriptionRoutes = require("./routes/subscriptionRoutes");
 const userSubscriptionRoutes = require("./routes/userSubscriptionRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
 
 
 
+
+
+
+app.use("/api/payments", paymentRoutes);
 app.use("/api/user-subscriptions", userSubscriptionRoutes);
 
 app.use("/api/subscriptions", subscriptionRoutes);
